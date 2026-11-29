@@ -20,8 +20,11 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /**
  *
@@ -34,6 +37,9 @@ public class PedidoServlet extends HttpServlet {
     private ProductoService productoService;
     private MesaService mesaService;
     private EstadoPedidoService estadoPedidoService;
+    
+    private static final Logger LOGGER =
+        Logger.getLogger(PedidoServlet.class.getName());
 
     @Override
     public void init() throws ServletException {
@@ -43,20 +49,20 @@ public class PedidoServlet extends HttpServlet {
         estadoPedidoService = new EstadoPedidoService();
     }
 
-    @Override
-    protected void doGet(
-            HttpServletRequest request,
-            HttpServletResponse response)
-            throws ServletException, IOException {
+    
+@Override
+protected void doGet(
+        HttpServletRequest request,
+        HttpServletResponse response)
+        throws ServletException, IOException {
 
+    try {
         List<Pedido> pedidos = pedidoService.listarPedidos();
-
-        request.setAttribute("pedidos", pedidos);
-
         List<Producto> productos = productoService.listarProductos();
         List<Mesa> mesas = mesaService.listarMesas();
         List<EstadoPedido> estados = estadoPedidoService.listarEstados();
 
+        request.setAttribute("pedidos", pedidos);
         request.setAttribute("productos", productos);
         request.setAttribute("mesas", mesas);
         request.setAttribute("estados", estados);
@@ -64,7 +70,17 @@ public class PedidoServlet extends HttpServlet {
         request.getRequestDispatcher(
                 "/WEB-INF/views/pedidos.jsp")
                 .forward(request, response);
+
+    } catch (SQLException ex) {
+
+        LOGGER.log(Level.SEVERE,
+                "Error al cargar los datos de pedidos", ex);
+
+        throw new ServletException(
+                "No fue posible cargar la información de pedidos.", ex);
     }
+}
+
 
     @Override
     protected void doPost(

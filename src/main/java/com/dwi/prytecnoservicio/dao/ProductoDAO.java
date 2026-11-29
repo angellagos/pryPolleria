@@ -1,11 +1,12 @@
 package com.dwi.prytecnoservicio.dao;
 
 import com.dwi.prytecnoservicio.model.Producto;
+import java.sql.SQLException;
 import java.util.List;
 
 public interface ProductoDAO {
 
-    List<Producto> listar();
+    List<Producto> listar() throws SQLException;
 
     Producto buscarPorId(int idProducto);
     

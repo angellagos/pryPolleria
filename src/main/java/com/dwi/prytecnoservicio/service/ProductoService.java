@@ -7,6 +7,7 @@ package com.dwi.prytecnoservicio.service;
 import com.dwi.prytecnoservicio.dao.ProductoDAO;
 import com.dwi.prytecnoservicio.factory.DAOFactory;
 import com.dwi.prytecnoservicio.model.Producto;
+import java.sql.SQLException;
 import java.util.List;
 
 /**
@@ -21,7 +22,7 @@ public class ProductoService {
         this.productoDAO = DAOFactory.crearProductoDAO();
     }
 
-    public List<Producto> listarProductos() {
+    public List<Producto> listarProductos() throws SQLException {
         return productoDAO.listar();
     }
 

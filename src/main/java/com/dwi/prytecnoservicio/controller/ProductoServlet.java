@@ -14,7 +14,7 @@ import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import java.util.List;
+import java.sql.SQLException;
 
 /**
  *
@@ -40,13 +40,10 @@ public class ProductoServlet extends HttpServlet {
 
         String accion = request.getParameter("accion");
 
-        
+        try {
+            if ("editar".equals(accion)) {
 
-        if ("editar".equals(accion)) {
-
-            String idTexto = request.getParameter("id");
-
-            try {
+                String idTexto = request.getParameter("id");
                 int id = Integer.parseInt(idTexto);
 
                 Producto producto
@@ -70,29 +67,36 @@ public class ProductoServlet extends HttpServlet {
                         "/WEB-INF/views/editarProducto.jsp"
                 ).forward(request, response);
 
-            } catch (NumberFormatException e) {
-                response.sendError(
-                        HttpServletResponse.SC_BAD_REQUEST,
-                        "El ID del producto no es válido."
-                );
+                return;
             }
 
-            return;
+            request.setAttribute(
+                    "productos",
+                    productoService.listarProductos()
+            );
+
+            request.setAttribute(
+                    "categorias",
+                    categoriaService.listarCategorias()
+            );
+
+            request.getRequestDispatcher(
+                    "/WEB-INF/views/productos.jsp"
+            ).forward(request, response);
+
+        } catch (NumberFormatException e) {
+
+            response.sendError(
+                    HttpServletResponse.SC_BAD_REQUEST,
+                    "El ID del producto no es válido."
+            );
+
+        } catch (SQLException e) {
+
+            throw new ServletException(
+                    "Error al consultar los productos o categorías.", e
+            );
         }
-
-        request.setAttribute(
-                "productos",
-                productoService.listarProductos()
-        );
-
-        request.setAttribute(
-                "categorias",
-                categoriaService.listarCategorias()
-        );
-
-        request.getRequestDispatcher(
-                "/WEB-INF/views/productos.jsp"
-        ).forward(request, response);
     }
 
     @Override
@@ -120,16 +124,20 @@ public class ProductoServlet extends HttpServlet {
                 );
 
             } catch (NumberFormatException e) {
+
                 response.sendError(
                         HttpServletResponse.SC_BAD_REQUEST,
                         "El ID del producto no es válido."
                 );
+
             } catch (IllegalArgumentException e) {
+
                 response.sendError(
                         HttpServletResponse.SC_NOT_FOUND,
                         e.getMessage()
                 );
-            }
+
+            } 
 
             return;
         }
@@ -164,11 +172,8 @@ public class ProductoServlet extends HttpServlet {
                 String idTexto = request.getParameter("idProducto");
                 int idProducto = Integer.parseInt(idTexto);
 
-                String disponibleTexto
-                        = request.getParameter("disponible");
-
-                boolean disponible
-                        = Boolean.parseBoolean(disponibleTexto);
+                String disponibleTexto = request.getParameter("disponible");
+                boolean disponible = Boolean.parseBoolean(disponibleTexto);
 
                 producto.setIdProducto(idProducto);
                 producto.setDisponible(disponible);
@@ -176,7 +181,8 @@ public class ProductoServlet extends HttpServlet {
                 productoService.actualizarProducto(producto);
 
                 response.sendRedirect(
-                        request.getContextPath() + "/productos?actualizacion=exito"
+                        request.getContextPath()
+                        + "/productos?actualizacion=exito"
                 );
 
             } else {
@@ -187,23 +193,35 @@ public class ProductoServlet extends HttpServlet {
                 productoService.guardarProducto(producto);
 
                 response.sendRedirect(
-                        request.getContextPath() + "/productos?registro=exito"
+                        request.getContextPath()
+                        + "/productos?registro=exito"
                 );
             }
 
         } catch (IllegalArgumentException e) {
 
             request.setAttribute("error", e.getMessage());
-            request.setAttribute(
-                    "productos", productoService.listarProductos()
-            );
-            request.setAttribute(
-                    "categorias", categoriaService.listarCategorias()
-            );
 
-            request.getRequestDispatcher(
-                    "/WEB-INF/views/productos.jsp"
-            ).forward(request, response);
+            try {
+                request.setAttribute(
+                        "productos", productoService.listarProductos()
+                );
+
+                request.setAttribute(
+                        "categorias", categoriaService.listarCategorias()
+                );
+
+                request.getRequestDispatcher(
+                        "/WEB-INF/views/productos.jsp"
+                ).forward(request, response);
+
+            } catch (SQLException ex) {
+
+                throw new ServletException(
+                        "Error al recuperar los datos del formulario.", ex
+                );
+            }
+
         }
     }
-}
+ }

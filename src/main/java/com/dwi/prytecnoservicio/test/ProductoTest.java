@@ -4,11 +4,12 @@ package com.dwi.prytecnoservicio.test;
 import com.dwi.prytecnoservicio.dao.ProductoDAO;
 import com.dwi.prytecnoservicio.factory.DAOFactory;
 import com.dwi.prytecnoservicio.model.Producto;
+import java.sql.SQLException;
 import java.util.List;
 
 
 public class ProductoTest {
-    public static void main(String[] args) {
+    public static void main(String[] args) throws SQLException {
 
         ProductoDAO productoDAO = DAOFactory.crearProductoDAO();
 
