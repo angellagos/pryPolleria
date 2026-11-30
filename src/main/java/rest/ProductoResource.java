@@ -34,11 +34,36 @@ public class ProductoResource {
     @GET
     public Response listar(
             @QueryParam("nombre") String nombre,
-            @QueryParam("categoria") Integer categoria) {
+            @QueryParam("categoria") String categoria) {
 
         try {
-            List<Producto> productos = productoDAO.listar();
 
+            Integer idCategoria = null;
+
+            if (categoria != null && !categoria.isBlank()) {
+
+                try {
+                    idCategoria = Integer.parseInt(categoria.trim());
+
+                    if (idCategoria <= 0) {
+                        return Response.status(Response.Status.BAD_REQUEST)
+                                .entity(Map.of(
+                                        "error", "El ID de categoría debe ser positivo."
+                                ))
+                                .build();
+                    }
+
+                } catch (NumberFormatException ex) {
+
+                    return Response.status(Response.Status.BAD_REQUEST)
+                            .entity(Map.of(
+                                    "error", "La categoría debe ser un número entero."
+                            ))
+                            .build();
+                }
+            }
+
+            List<Producto> productos = productoDAO.listar();
             List<Producto> filtrados = new ArrayList<>();
 
             for (Producto producto : productos) {
@@ -49,9 +74,9 @@ public class ProductoResource {
                                 .contains(nombre.trim().toLowerCase());
 
                 boolean coincideCategoria
-                        = categoria == null
-                        || producto.getCategoria().getIdCategoria()
-                        == categoria;
+                        = idCategoria == null
+                        || (producto.getCategoria() != null
+                        && producto.getCategoria().getIdCategoria() == idCategoria);
 
                 if (coincideNombre && coincideCategoria) {
                     filtrados.add(producto);
@@ -65,11 +90,10 @@ public class ProductoResource {
             LOGGER.log(Level.SEVERE,
                     "Error al consultar productos mediante REST", ex);
 
-            return Response.status(
-                    Response.Status.INTERNAL_SERVER_ERROR)
+            return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
                     .entity(Map.of(
-                            "error",
-                            "No fue posible consultar los productos."))
+                            "error", "No fue posible consultar los productos."
+                    ))
                     .build();
         }
     }
@@ -96,17 +120,17 @@ public class ProductoResource {
                     ))
                     .build();
         }
-        
+
         String nombre = producto.getNombre().trim();
-        
+
         //Para que el nombre no sea solo numeros
-            if (!nombre.matches(".*\\p{L}.*")) {
-                return Response.status(Response.Status.BAD_REQUEST)
-                        .entity(Map.of(
-                                "error", "El nombre debe contener al menos una letra."
-                        ))
-                        .build();
-            }
+        if (!nombre.matches(".*\\p{L}.*")) {
+            return Response.status(Response.Status.BAD_REQUEST)
+                    .entity(Map.of(
+                            "error", "El nombre debe contener al menos una letra."
+                    ))
+                    .build();
+        }
 
         //Validar el precio
         if (producto.getPrecio() == null || producto.getPrecio() <= 0) {

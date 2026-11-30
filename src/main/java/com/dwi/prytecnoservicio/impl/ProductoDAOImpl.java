@@ -14,30 +14,34 @@ import java.util.List;
 public class ProductoDAOImpl implements ProductoDAO {
 
     @Override
-    public List<Producto> listar() {
+    public List<Producto> listar() throws SQLException {
+
         List<Producto> productos = new ArrayList<>();
 
         String sql = """
-            SELECT p.id_producto, p.nombre, p.descripcion,
-                   p.precio, p.disponible,
-                   c.id_categoria, c.nombre AS categoria
-            FROM productos p
-            INNER JOIN categorias_productos c
-                ON p.id_categoria = c.id_categoria
-            WHERE p.eliminado = 0
-              AND c.eliminado = 0
-            ORDER BY p.nombre
-            """;
+        SELECT p.id_producto, p.nombre, p.descripcion,
+               p.precio, p.disponible,
+               c.id_categoria, c.nombre AS categoria
+        FROM productos p
+        INNER JOIN categorias_productos c
+            ON p.id_categoria = c.id_categoria
+        WHERE p.eliminado = 0
+          AND c.eliminado = 0
+        ORDER BY p.nombre
+        """;
 
         try (Connection conexion
                 = ConexionDBSingleton.getInstancia().conectar(); PreparedStatement ps = conexion.prepareStatement(sql); ResultSet rs = ps.executeQuery()) {
 
             while (rs.next()) {
+
                 CategoriaProducto categoria = new CategoriaProducto();
+
                 categoria.setIdCategoria(rs.getInt("id_categoria"));
                 categoria.setNombre(rs.getString("categoria"));
 
                 Producto producto = new Producto();
+
                 producto.setIdProducto(rs.getInt("id_producto"));
                 producto.setNombre(rs.getString("nombre"));
                 producto.setDescripcion(rs.getString("descripcion"));
@@ -48,11 +52,6 @@ public class ProductoDAOImpl implements ProductoDAO {
 
                 productos.add(producto);
             }
-
-        } catch (SQLException e) {
-            throw new RuntimeException(
-                    "Error al listar los productos.", e
-            );
         }
 
         return productos;
