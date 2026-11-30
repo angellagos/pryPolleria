@@ -37,10 +37,7 @@
                         </p>
                     </div>
 
-                    <a href="${pageContext.request.contextPath}/logout"
-                       class="btn btn-guardar">
-                        Cerrar sesión
-                    </a>
+                    
 
                 </div>
 

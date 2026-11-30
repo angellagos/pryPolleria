@@ -5,6 +5,8 @@ import com.dwi.prytecnoservicio.factory.DAOFactory;
 import com.dwi.prytecnoservicio.model.Producto;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
+import jakarta.ws.rs.PUT;
+import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.Produces;
@@ -75,6 +77,7 @@ public class ProductoResource {
     @POST
     public Response registrar(Producto producto) {
 
+        //Si no hay nada
         if (producto == null) {
             return Response.status(Response.Status.BAD_REQUEST)
                     .entity(Map.of(
@@ -83,6 +86,7 @@ public class ProductoResource {
                     .build();
         }
 
+        //Comprobar si el nombre no esta vacio
         if (producto.getNombre() == null
                 || producto.getNombre().isBlank()) {
 
@@ -92,7 +96,19 @@ public class ProductoResource {
                     ))
                     .build();
         }
+        
+        String nombre = producto.getNombre().trim();
+        
+        //Para que el nombre no sea solo numeros
+            if (!nombre.matches(".*\\p{L}.*")) {
+                return Response.status(Response.Status.BAD_REQUEST)
+                        .entity(Map.of(
+                                "error", "El nombre debe contener al menos una letra."
+                        ))
+                        .build();
+            }
 
+        //Validar el precio
         if (producto.getPrecio() == null || producto.getPrecio() <= 0) {
             return Response.status(Response.Status.BAD_REQUEST)
                     .entity(Map.of(
@@ -101,6 +117,7 @@ public class ProductoResource {
                     .build();
         }
 
+        //Debe haber categoria
         if (producto.getCategoria() == null) {
             return Response.status(Response.Status.BAD_REQUEST)
                     .entity(Map.of(
@@ -114,6 +131,110 @@ public class ProductoResource {
         return Response.status(Response.Status.CREATED)
                 .entity(producto)
                 .build();
+    }
+
+    @PUT
+    @Path("/{id}")
+    public Response actualizar(
+            @PathParam("id") int id,
+            Producto producto) {
+
+        try {
+
+            //Validar si el Id es mayor que 0
+            if (id < 0) {
+                return Response.status(Response.Status.BAD_REQUEST)
+                        .entity(Map.of(
+                                "error", "El ID debe ser un número positivo."
+                        ))
+                        .build();
+            }
+
+            //Buscar si hay un producto con ese valor
+            Producto existente = productoDAO.buscarPorId(id);
+
+            //Si no se encuentra nada o el producto esta deshabilitado
+            if (existente == null) {
+                return Response.status(Response.Status.NOT_FOUND)
+                        .entity(Map.of(
+                                "error", "El producto no existe o está eliminado."
+                        ))
+                        .build();
+            }
+
+            //si no se pone ningun producto
+            if (producto == null) {
+                return Response.status(Response.Status.BAD_REQUEST)
+                        .entity(Map.of(
+                                "error", "Debe proporcionar los datos del producto."
+                        ))
+                        .build();
+            }
+
+            //si no completamos el nombre del producto
+            if (producto.getNombre() == null
+                    || producto.getNombre().isBlank()) {
+
+                return Response.status(Response.Status.BAD_REQUEST)
+                        .entity(Map.of(
+                                "error", "El nombre es obligatorio."
+                        ))
+                        .build();
+            }
+
+            String nombre = producto.getNombre().trim();
+
+            //Para que el nombre no sea solo numeros
+            if (!nombre.matches(".*\\p{L}.*")) {
+                return Response.status(Response.Status.BAD_REQUEST)
+                        .entity(Map.of(
+                                "error", "El nombre debe contener al menos una letra."
+                        ))
+                        .build();
+            }
+
+            //Deber tener un precio
+            if (producto.getPrecio() == null
+                    || !Double.isFinite(producto.getPrecio())
+                    || producto.getPrecio() <= 0) {
+
+                return Response.status(Response.Status.BAD_REQUEST)
+                        .entity(Map.of(
+                                "error", "El precio debe ser mayor que cero."
+                        ))
+                        .build();
+            }
+
+            //Si no ponemos categoria
+            if (producto.getCategoria() == null) {
+                return Response.status(Response.Status.BAD_REQUEST)
+                        .entity(Map.of(
+                                "error", "Debe seleccionar una categoría."
+                        ))
+                        .build();
+            }
+
+            producto.setIdProducto(id);
+            producto.setNombre(nombre);
+
+            productoDAO.actualizar(producto);
+
+            return Response.ok(Map.of(
+                    "mensaje", "Producto actualizado correctamente.",
+                    "idProducto", id
+            )).build();
+
+        } catch (RuntimeException ex) {
+
+            LOGGER.log(Level.SEVERE,
+                    "Error al actualizar producto mediante REST", ex);
+
+            return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
+                    .entity(Map.of(
+                            "error", "No fue posible actualizar el producto."
+                    ))
+                    .build();
+        }
     }
 
 }

@@ -69,7 +69,8 @@
                                            id="nombre"
                                            name="nombre"
                                            maxlength="100"
-                                           required>
+                                           required
+                                           pattern="(?=.*[A-Za-zÁÉÍÓÚáéíóúÑñ]).+">
                                 </div>
 
                                 <div class="col-md-6">
